@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeArena — Investing Championship</title>
+<meta name="description" content="The skill-based investing championship. Trade stocks, survive elimination, win real cash.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0f;--surface:#111118;--surface2:#1a1a24;--surface3:#202030;
+    --border:#2a2a3a;--border2:#3a3a50;
+    --accent:#7fff6e;--red:#ff4d6d;--amber:#fbbf24;--blue:#60a5fa;--purple:#a78bfa;
+    --text:#f0f0f8;--muted:#888899;--dimmed:#444455;
+    --elim:#ff4d6d;--warn:#fbbf24;--safe:#7fff6e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(127,255,110,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(127,255,110,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+  /* ── NAV ── */
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px;background:rgba(10,10,15,0.94);border-bottom:1px solid var(--border);backdrop-filter:blur(14px)}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;color:var(--accent);letter-spacing:-.5px;cursor:pointer}
+  .logo span{color:var(--text)}
+  .nav-tabs{display:flex;gap:2px}
+  .nav-tab{padding:6px 13px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;font-family:'DM Sans',sans-serif}
+  .nav-tab:hover{color:var(--text);background:var(--surface2)}
+  .nav-tab.active{color:var(--accent);background:rgba(127,255,110,0.1)}
+  .nav-right{display:flex;align-items:center;gap:10px}
+  .nav-val{font-family:'DM Mono',monospace;font-size:13px;color:var(--accent)}
+  .nav-status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .status-dot{width:6px;height:6px;border-radius:50%;animation:blink 2s ease-in-out infinite}
+  .status-dot.live{background:var(--accent)}
+  .status-dot.demo{background:var(--amber)}
+  .status-dot.elim{background:var(--red)}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .avatar{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--purple),var(--blue));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;cursor:pointer}
+
+  /* ── TICKER ── */
+  .ticker-wrap{overflow:hidden;border-bottom:1px solid var(--border);background:var(--surface2);padding:7px 0}
+  .ticker-inner{display:flex;gap:36px;width:max-content;animation:scroll-ticker 40s linear infinite}
+  @keyframes scroll-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .ticker-item{display:flex;align-items:center;gap:7px;font-family:'DM Mono',monospace;font-size:12px;white-space:nowrap}
+  .t-sym{font-weight:500;color:var(--text)}
+  .t-price{color:var(--muted)}
+  .t-chg.up{color:var(--accent)}.t-chg.dn{color:var(--red)}
+
+  /* ── ELIMINATION BANNER ── */
+  .elim-banner{display:none;background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.3);border-radius:12px;padding:20px 24px;margin-bottom:20px;text-align:center}
+  .elim-banner.show{display:block}
+  .elim-banner h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--red);margin-bottom:8px}
+  .elim-banner p{font-size:14px;color:var(--muted);line-height:1.6}
+  .elim-banner .elim-reason{font-family:'DM Mono',monospace;font-size:13px;color:var(--red);margin-top:10px;padding:8px 14px;background:rgba(255,77,109,0.08);border-radius:6px;display:inline-block}
+
+  /* ── WARNING BANNER ── */
+  .warn-banner{display:none;background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.25);border-radius:10px;padding:13px 18px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+  .warn-banner.show{display:flex}
+  .warn-icon{font-size:18px;flex-shrink:0}
+  .warn-text{font-size:13px;color:var(--amber);line-height:1.5}
+
+  /* ── PAGES ── */
+  .page{display:none;padding:22px 28px;position:relative;z-index:1}
+  .page.active{display:block}
+
+  /* ── HERO ── */
+  .hero{text-align:center;padding:44px 0 28px;max-width:660px;margin:0 auto}
+  .hero-badge{display:inline-block;padding:4px 13px;border-radius:999px;border:1px solid rgba(127,255,110,0.3);background:rgba(127,255,110,0.07);font-size:11px;color:var(--accent);font-family:'DM Mono',monospace;margin-bottom:18px;letter-spacing:.8px}
+  h1{font-family:'Syne',sans-serif;font-size:50px;font-weight:800;line-height:1.05;letter-spacing:-2px;margin-bottom:14px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .hero p{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:28px}
+  .hero-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .btn-primary{padding:11px 24px;border-radius:8px;background:var(--accent);color:#0a0a0f;font-weight:600;font-size:13px;border:none;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .btn-primary:hover{background:#9fff90;transform:translateY(-1px)}
+  .btn-outline{padding:11px 24px;border-radius:8px;background:transparent;color:var(--text);font-weight:500;font-size:13px;border:1px solid var(--border2);cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ── API BANNER ── */
+  .api-banner{background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.2);border-radius:10px;padding:13px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .api-banner-text{font-size:13px;color:var(--muted);line-height:1.5}
+  .api-banner-text strong{color:var(--amber)}
+  .api-key-form{display:flex;gap:8px}
+  .api-key-input{padding:8px 12px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;width:230px;transition:border-color .15s}
+  .api-key-input:focus{border-color:var(--amber)}
+  .api-key-btn{padding:8px 13px;border-radius:7px;background:rgba(251,191,36,0.12);color:var(--amber);border:1px solid rgba(251,191,36,0.25);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background .15s}
+  .api-key-btn:hover{background:rgba(251,191,36,0.22)}
+
+  /* ── STATS ROW ── */
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .stat-label{font-size:11px;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px}
+  .stat-val{font-family:'DM Mono',monospace;font-size:21px;font-weight:500}
+  .stat-val.green{color:var(--accent)}.stat-val.red{color:var(--red)}.stat-val.amber{color:var(--amber)}
+  .stat-change{font-size:11px;color:var(--muted);margin-top:3px}
+
+  /* ── SECTION ── */
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+  .section-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;letter-spacing:-.2px}
+  .section-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* ── COMPETITION CARDS ── */
+  .comp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-bottom:24px}
+  .comp-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;transition:all .2s;position:relative;overflow:hidden}
+  .comp-card:hover{border-color:rgba(127,255,110,0.3);transform:translateY(-1px)}
+  .comp-card.entered{border-color:rgba(127,255,110,0.35);background:rgba(127,255,110,0.02)}
+  .comp-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)}
+  .comp-duration-badge{display:inline-block;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  .comp-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px}
+  .comp-meta{font-size:12px;color:var(--muted);margin-bottom:14px}
+  .comp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .comp-stat-label{font-size:10px;color:var(--dimmed);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+  .comp-stat-val{font-family:'DM Mono',monospace;font-size:13px;font-weight:500}
+  .comp-stat-val.prize{color:var(--amber)}
+  .comp-stat-val.green{color:var(--accent)}
+  .comp-rolling-tag{font-size:11px;color:var(--dimmed);margin-bottom:12px;display:flex;align-items:center;gap:5px}
+  .rolling-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:blink 3s ease-in-out infinite}
+  .comp-actions{display:flex;gap:8px}
+  .btn-enter{flex:1;padding:9px;border-radius:7px;background:rgba(127,255,110,0.1);color:var(--accent);border:1px solid rgba(127,255,110,0.22);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .btn-enter:hover{background:rgba(127,255,110,0.18)}
+  .btn-enter:disabled{background:rgba(127,255,110,0.04);color:var(--muted);cursor:default;border-color:var(--border)}
+  .btn-sm{padding:9px 14px;border-radius:7px;background:transparent;color:var(--muted);border:1px solid var(--border);font-size:12px;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .btn-sm:hover{color:var(--text);border-color:var(--border2)}
+
+  /* ── ELIMINATION RULES BOX ── */
+  .rules-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:20px}
+  .rules-title{font-size:11px;color:var(--dimmed);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
+  .rule-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;font-size:13px}
+  .rule-row:last-child{margin-bottom:0}
+  .rule-icon{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px}
+  .rule-icon.dd{background:rgba(255,77,109,0.15);color:var(--red)}
+  .rule-icon.pc{background:rgba(251,191,36,0.15);color:var(--amber)}
+  .rule-text{color:var(--muted);line-height:1.5}
+  .rule-text strong{color:var(--text)}
+
+  /* ── SURVIVAL GAUGES ── */
+  .survival-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+  .gauge-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .gauge-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .gauge-title{font-size:12px;font-weight:500;color:var(--text)}
+  .gauge-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500}
+  .gauge-val.safe{color:var(--accent)}.gauge-val.warn{color:var(--amber)}.gauge-val.danger{color:var(--red)}
+  .gauge-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-bottom:8px;position:relative}
+  .gauge-fill{height:100%;border-radius:4px;transition:width .6s ease,background .4s ease}
+  .gauge-fill.safe{background:var(--accent)}
+  .gauge-fill.warn{background:var(--amber)}
+  .gauge-fill.danger{background:var(--red);animation:danger-pulse .8s ease-in-out infinite}
+  @keyframes danger-pulse{0%,100%{opacity:1}50%{opacity:.6}}
+  .gauge-limits{display:flex;justify-content:space-between;font-size:11px;color:var(--dimmed)}
+  .gauge-sub{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4}
+
+  /* ── LEADERBOARD ── */
+  .lb-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .lb-header{display:grid;grid-template-columns:52px 1fr 100px 110px 100px 80px;padding:10px 18px;font-size:11px;color:var(--dimmed);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .lb-row{display:grid;grid-template-columns:52px 1fr 100px 110px 100px 80px;padding:13px 18px;align-items:center;border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer}
+  .lb-row:last-child{border-bottom:none}
+  .lb-row:hover{background:var(--surface2)}
+  .lb-row.you{background:rgba(127,255,110,0.04)}
+  .lb-row.elim-row{opacity:.45}
+  .rank-badge{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;font-family:'DM Mono',monospace}
+  .rank-1{background:rgba(251,191,36,0.2);color:var(--amber)}
+  .rank-2{background:rgba(148,163,184,0.15);color:#94a3b8}
+  .rank-3{background:rgba(180,120,60,0.15);color:#b47c3c}
+  .rank-other{background:var(--surface2);color:var(--muted);font-size:11px}
+  .lb-user{display:flex;align-items:center;gap:10px}
+  .lb-avatar{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+  .lb-name{font-size:13px;font-weight:500}
+  .lb-tag{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+  .lb-return{font-family:'DM Mono',monospace;font-size:13px;font-weight:500}
+  .lb-return.pos{color:var(--accent)}.lb-return.neg{color:var(--red)}
+  .elim-pill{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:'DM Mono',monospace;font-weight:500;background:rgba(255,77,109,0.12);color:var(--red);border:1px solid rgba(255,77,109,0.2)}
+  .active-pill{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:'DM Mono',monospace;font-weight:500;background:rgba(127,255,110,0.1);color:var(--accent);border:1px solid rgba(127,255,110,0.2)}
+  .lb-prize{font-family:'DM Mono',monospace;font-size:12px;color:var(--amber)}
+
+  /* ── PORTFOLIO ── */
+  .port-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+  .port-total{font-family:'DM Mono',monospace;font-size:36px;font-weight:500;letter-spacing:-1px}
+  .port-change{font-size:14px;margin-top:4px}
+  .port-label{font-size:12px;color:var(--muted);margin-bottom:5px}
+  .chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;height:160px;overflow:hidden}
+  svg.spark{width:100%;height:100%}
+
+  /* ── POSITIONS ── */
+  .pos-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+  .pos-header{display:grid;grid-template-columns:1fr 70px 90px 100px 110px 64px;padding:10px 18px;font-size:11px;color:var(--dimmed);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .pos-row{display:grid;grid-template-columns:1fr 70px 90px 100px 110px 64px;padding:13px 18px;align-items:center;border-bottom:1px solid var(--border);transition:background .1s}
+  .pos-row:last-child{border-bottom:none}
+  .pos-row:hover{background:var(--surface2)}
+  .pos-ticker{font-family:'DM Mono',monospace;font-size:13px;font-weight:500}
+  .pos-name{font-size:11px;color:var(--muted);margin-top:2px}
+  .pos-mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)}
+  .pos-pnl{font-family:'DM Mono',monospace;font-size:12px;font-weight:500}
+  .pos-pnl.pos{color:var(--accent)}.pos-pnl.neg{color:var(--red)}
+  .pos-btn{padding:5px 10px;border-radius:5px;background:var(--surface2);color:var(--muted);border:1px solid var(--border);font-size:11px;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .pos-btn:hover{color:var(--red);border-color:var(--red)}
+  .no-pos{padding:28px;text-align:center;color:var(--dimmed);font-size:13px}
+
+  /* ── TRADE HISTORY ── */
+  .trade-hist{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+  .trade-hist-header{display:grid;grid-template-columns:100px 1fr 70px 90px 90px 80px;padding:10px 18px;font-size:11px;color:var(--dimmed);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .trade-hist-row{display:grid;grid-template-columns:100px 1fr 70px 90px 90px 80px;padding:12px 18px;align-items:center;border-bottom:1px solid var(--border);font-size:12px}
+  .trade-hist-row:last-child{border-bottom:none}
+  .trade-type-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-family:'DM Mono',monospace;font-weight:500}
+  .trade-type-tag.buy{background:rgba(127,255,110,0.1);color:var(--accent)}
+  .trade-type-tag.sell{background:rgba(255,77,109,0.1);color:var(--red)}
+  .trade-pnl.pos{color:var(--accent);font-family:'DM Mono',monospace}
+  .trade-pnl.neg{color:var(--red);font-family:'DM Mono',monospace}
+  .trade-pnl.na{color:var(--dimmed);font-family:'DM Mono',monospace}
+
+  /* ── PROFIT CONSISTENCY BREAKDOWN ── */
+  .pf-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+  .pf-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .pf-title{font-size:13px;font-weight:500}
+  .pf-val{font-family:'DM Mono',monospace;font-size:18px;font-weight:500}
+  .pf-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .pf-trades{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+  .pf-trade-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+  .pf-trade-dot.win{background:var(--accent)}
+  .pf-trade-dot.loss{background:var(--red)}
+  .pf-trade-dot.open{background:var(--dimmed)}
+  .pf-legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}
+  .pf-legend-item{display:flex;align-items:center;gap:5px}
+  .pf-legend-dot{width:8px;height:8px;border-radius:2px}
+  .pf-warn{font-size:12px;color:var(--amber);margin-top:10px;padding:8px 12px;background:rgba(251,191,36,0.06);border-radius:7px;border-left:2px solid var(--amber)}
+
+  /* ── MODAL ── */
+  .modal-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.78);backdrop-filter:blur(5px);align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:24px;width:400px;max-width:95vw;position:relative}
+  .modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:16px}
+  .modal-close{position:absolute;top:18px;right:18px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .form-group{margin-bottom:13px}
+  .form-label{font-size:11px;color:var(--muted);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.5px}
+  .form-input{width:100%;padding:10px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;font-family:'DM Mono',monospace;outline:none;transition:border-color .15s}
+  .form-input:focus{border-color:var(--accent)}
+  .trade-toggle{display:flex;gap:7px;margin-bottom:13px}
+  .trade-toggle-btn{flex:1;padding:9px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s;font-family:'DM Sans',sans-serif}
+  .trade-toggle-btn.buy.active{background:rgba(127,255,110,0.12);color:var(--accent);border-color:rgba(127,255,110,0.28)}
+  .trade-toggle-btn.sell.active{background:rgba(255,77,109,0.12);color:var(--red);border-color:rgba(255,77,109,0.28)}
+  .trade-preview{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0}
+  .preview-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
+  .preview-row:last-child{margin-bottom:0;border-top:1px solid var(--border);padding-top:6px}
+  .preview-label{color:var(--muted)}
+  .preview-val{font-family:'DM Mono',monospace;font-weight:500}
+  .elim-risk-warning{background:rgba(255,77,109,0.07);border:1px solid rgba(255,77,109,0.2);border-radius:7px;padding:10px 13px;font-size:12px;color:var(--red);margin:10px 0;display:none}
+  .elim-risk-warning.show{display:block}
+  .btn-trade{width:100%;padding:12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .btn-trade.buy{background:var(--accent);color:#0a0a0f}
+  .btn-trade.buy:hover{background:#9fff90}
+  .btn-trade.sell{background:var(--red);color:white}
+  .btn-trade.sell:hover{background:#ff6b85}
+
+  /* ── AI COACH ── */
+  .ai-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .ai-header{padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+  .ai-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 2s ease-in-out infinite}
+  .ai-title{font-size:13px;font-weight:500;color:var(--accent)}
+  .ai-msgs{padding:13px;display:flex;flex-direction:column;gap:9px;max-height:240px;overflow-y:auto}
+  .ai-msg{padding:10px 13px;border-radius:9px;font-size:13px;line-height:1.6}
+  .ai-msg.assistant{background:rgba(127,255,110,0.07);border:1px solid rgba(127,255,110,0.14);color:var(--text)}
+  .ai-msg.user{background:var(--surface2);border:1px solid var(--border);color:var(--muted);align-self:flex-end;max-width:85%}
+  .ai-input-row{display:flex;gap:7px;padding:10px 13px;border-top:1px solid var(--border)}
+  .ai-input{flex:1;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s}
+  .ai-input:focus{border-color:var(--accent)}
+  .ai-send{padding:8px 13px;border-radius:7px;background:rgba(127,255,110,0.1);color:var(--accent);border:1px solid rgba(127,255,110,0.22);font-size:12px;cursor:pointer}
+  .ai-typing{font-size:12px;color:var(--dimmed);padding:0 13px 8px;display:none}
+  .ai-typing.show{display:block}
+
+  /* ── PRIZE MODAL ── */
+  .prize-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+  .prize-row:last-child{border-bottom:none}
+  .prize-place{color:var(--muted)}
+  .prize-amt{font-family:'DM Mono',monospace;color:var(--amber);font-weight:500}
+
+  /* ── TOAST ── */
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-size:13px;z-index:300;transform:translateY(70px);opacity:0;transition:all .28s ease;max-width:280px}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast.success{border-color:var(--accent)}
+  .toast.error{border-color:var(--red)}
+  .toast.warning{border-color:var(--amber)}
+  .toast-title{font-weight:600;margin-bottom:3px}
+  .toast.success .toast-title{color:var(--accent)}
+  .toast.error .toast-title{color:var(--red)}
+  .toast.warning .toast-title{color:var(--amber)}
+  .toast-body{color:var(--muted);font-size:12px}
+
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+  @media(max-width:768px){
+    .stats-row{grid-template-columns:repeat(2,1fr)}
+    .comp-grid{grid-template-columns:1fr}
+    .survival-grid{grid-template-columns:1fr}
+    h1{font-size:34px}
+    nav{padding:0 14px}
+    .page{padding:14px}
+    .lb-header,.lb-row{grid-template-columns:44px 1fr 90px 80px}
+    .lb-header>*:nth-child(5),.lb-row>*:nth-child(5),
+    .lb-header>*:nth-child(6),.lb-row>*:nth-child(6){display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo" onclick="showPage('home')">Trade<span>Arena</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">Home</button>
+    <button class="nav-tab" onclick="showPage('compete')">Compete</button>
+    <button class="nav-tab" onclick="showPage('portfolio')">Portfolio</button>
+    <button class="nav-tab" onclick="showPage('leaderboard')">Leaderboard</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status">
+      <div class="status-dot demo" id="status-dot"></div>
+      <span id="status-label">demo mode</span>
+    </div>
+    <div class="nav-val" id="nav-val">$100,000</div>
+    <div class="avatar">YO</div>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap"><div class="ticker-inner" id="ticker">Loading prices...</div></div>
+
+<!-- ════════════════════ HOME ════════════════════ -->
+<div id="page-home" class="page active">
+
+  <div class="api-banner" id="api-banner">
+    <div class="api-banner-text">
+      <strong>Get live prices free</strong> — Grab a Finnhub API key at
+      <a href="https://finnhub.io" target="_blank" style="color:var(--amber)">finnhub.io</a>
+      (30 seconds, no card) and paste it here.
+    </div>
+    <div class="api-key-form">
+      <input class="api-key-input" id="api-key-input" placeholder="Paste API key...">
+      <button class="api-key-btn" onclick="connectApi()">Connect</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-badge">BETA · SHARES ONLY · FREE TO ENTER</div>
+    <h1>Trade. Survive.<br><em>Win.</em></h1>
+    <p>The first investing championship with prop-firm style elimination rules. Keep your drawdown above 50% and your profit consistent — or you're out.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="showPage('compete')">Enter a Competition</button>
+      <button class="btn-outline" onclick="showPage('portfolio')">My Portfolio</button>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Active players</div><div class="stat-val">2,847</div><div class="stat-change">+214 this week</div></div>
+    <div class="stat-card"><div class="stat-label">Prize pool (live)</div><div class="stat-val green" id="home-pool">$210,000</div><div class="stat-change">across 4 rolling competitions</div></div>
+    <div class="stat-card"><div class="stat-label">Your return</div><div class="stat-val green" id="home-return">—</div><div class="stat-change">since competition start</div></div>
+    <div class="stat-card"><div class="stat-label">Survival status</div><div class="stat-val green" id="home-status">Active</div><div class="stat-change" id="home-status-sub">both rules passing</div></div>
+  </div>
+
+  <div class="rules-box">
+    <div class="rules-title">Elimination rules — applies to all competitions</div>
+    <div class="rule-row">
+      <div class="rule-icon dd">DD</div>
+      <div class="rule-text"><strong>50% drawdown limit</strong> — Portfolio drops below $50,000 from your $100,000 start and you're eliminated. Protects against reckless all-in bets.</div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon pc">PC</div>
+      <div class="rule-text"><strong>40% profit consistency limit</strong> — Any single closed trade cannot represent more than 40% of your total gross profit. Eliminates lucky moonshot winners — consistent skill only.</div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <div><div class="section-title">Rolling competitions</div><div class="section-sub">New cycle starts immediately when one ends · Enter any time</div></div>
+    <button class="btn-outline" style="padding:6px 12px;font-size:12px" onclick="showPage('compete')">View all</button>
+  </div>
+  <div class="comp-grid" id="home-comps"></div>
+</div>
+
+<!-- ════════════════════ COMPETE ════════════════════ -->
+<div id="page-compete" class="page">
+  <div class="section-header" style="margin-bottom:18px">
+    <div><div class="section-title">All competitions</div><div class="section-sub">Shares only · $100K simulated portfolio · Rolling start dates · Both elimination rules active</div></div>
+  </div>
+  <div class="rules-box" style="margin-bottom:20px">
+    <div class="rules-title">Elimination rules</div>
+    <div class="rule-row">
+      <div class="rule-icon dd">DD</div>
+      <div class="rule-text"><strong>50% max drawdown</strong> — Portfolio must stay above $50,000 at all times.</div>
+    </div>
+    <div class="rule-row">
+      <div class="rule-icon pc">PC</div>
+      <div class="rule-text"><strong>40% profit consistency</strong> — No single trade can represent more than 40% of total gross profit.</div>
+    </div>
+  </div>
+  <div class="comp-grid" id="all-comps"></div>
+</div>
+
+<!-- ════════════════════ PORTFOLIO ════════════════════ -->
+<div id="page-portfolio" class="page">
+
+  <!-- Elimination banner (shown when eliminated) -->
+  <div class="elim-banner" id="elim-banner">
+    <h2>Eliminated</h2>
+    <p>You've been eliminated from the active competition. Your account is locked for the remainder of this cycle. Re-enter when the next competition rolls.</p>
+    <div class="elim-reason" id="elim-reason">Reason: —</div>
+  </div>
+
+  <!-- Warning banners -->
+  <div class="warn-banner" id="dd-warn-banner">
+    <div class="warn-icon">⚠</div>
+    <div class="warn-text"><strong>Drawdown warning:</strong> Your portfolio is approaching the 50% elimination threshold. Reduce position sizes or cut losing trades now.</div>
+  </div>
+  <div class="warn-banner" id="pc-warn-banner" style="margin-bottom:16px">
+    <div class="warn-icon">⚠</div>
+    <div class="warn-text" id="pc-warn-text"><strong>Profit consistency warning:</strong> One of your trades is approaching 40% of total profit. A large win on this trade could trigger elimination.</div>
+  </div>
+
+  <div class="port-header">
+    <div>
+      <div class="port-label">Portfolio value</div>
+      <div class="port-total" id="port-total">$100,000</div>
+      <div class="port-change" id="port-change" style="color:var(--muted)">No trades yet</div>
+    </div>
+    <button class="btn-primary" id="trade-btn" onclick="openTradeModal()">+ New Trade</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Cash available</div><div class="stat-val" id="cash-val">$100,000</div></div>
+    <div class="stat-card"><div class="stat-label">Invested</div><div class="stat-val" id="invested-val">$0</div></div>
+    <div class="stat-card"><div class="stat-label">Best position</div><div class="stat-val green" id="best-pos">—</div></div>
+    <div class="stat-card"><div class="stat-label">Worst position</div><div class="stat-val red" id="worst-pos">—</div></div>
+  </div>
+
+  <!-- Survival gauges -->
+  <div class="survival-grid">
+    <div class="gauge-card">
+      <div class="gauge-header">
+        <div class="gauge-title">Drawdown</div>
+        <div class="gauge-val safe" id="dd-val">0.00%</div>
+      </div>
+      <div class="gauge-track">
+        <div class="gauge-fill safe" id="dd-fill" style="width:0%"></div>
+      </div>
+      <div class="gauge-limits"><span>0%</span><span style="color:var(--amber)">⚠ 40%</span><span style="color:var(--red)">✕ 50%</span></div>
+      <div class="gauge-sub" id="dd-sub">Portfolio floor: $50,000 · Current: $100,000</div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-header">
+        <div class="gauge-title">Largest trade share of profit</div>
+        <div class="gauge-val safe" id="pc-val">—</div>
+      </div>
+      <div class="gauge-track">
+        <div class="gauge-fill safe" id="pc-fill" style="width:0%"></div>
+      </div>
+      <div class="gauge-limits"><span>0%</span><span style="color:var(--amber)">⚠ 30%</span><span style="color:var(--red)">✕ 40%</span></div>
+      <div class="gauge-sub" id="pc-sub">No closed trades yet</div>
+    </div>
+  </div>
+
+  <!-- Profit consistency breakdown -->
+  <div class="pf-card">
+    <div class="pf-header">
+      <div>
+        <div class="pf-title">Profit consistency</div>
+        <div class="pf-sub">Each dot = one closed trade</div>
+      </div>
+      <div>
+        <div class="pf-val" id="pf-ratio">—</div>
+        <div class="pf-sub">largest / total profit</div>
+      </div>
+    </div>
+    <div class="pf-trades" id="pf-dots"><span style="font-size:12px;color:var(--dimmed)">Close trades to see your consistency pattern</span></div>
+    <div class="pf-legend">
+      <div class="pf-legend-item"><div class="pf-legend-dot" style="background:var(--accent)"></div>Winning trade</div>
+      <div class="pf-legend-item"><div class="pf-legend-dot" style="background:var(--red)"></div>Losing trade</div>
+      <div class="pf-legend-item"><div class="pf-legend-dot" style="background:var(--dimmed)"></div>Open position</div>
+    </div>
+    <div class="pf-warn" id="pf-warn" style="display:none"></div>
+  </div>
+
+  <div class="chart-wrap"><svg class="spark" id="port-chart" preserveAspectRatio="none"></svg></div>
+
+  <div class="section-header" style="margin-bottom:10px">
+    <div class="section-title">Open positions <span id="price-tag" style="font-size:11px;color:var(--dimmed);font-weight:400;margin-left:8px"></span></div>
+    <button class="btn-outline" style="padding:6px 12px;font-size:12px" onclick="openTradeModal()">+ Trade</button>
+  </div>
+  <div class="pos-table">
+    <div class="pos-header"><div>Stock</div><div>Shares</div><div>Avg cost</div><div>Live price</div><div>P&L</div><div></div></div>
+    <div id="pos-body"><div class="no-pos">No open positions.</div></div>
+  </div>
+
+  <div class="section-header" style="margin-bottom:10px;margin-top:20px">
+    <div class="section-title">Trade history</div>
+  </div>
+  <div class="trade-hist">
+    <div class="trade-hist-header"><div>Date</div><div>Stock</div><div>Type</div><div>Shares</div><div>Price</div><div>Realised P&L</div></div>
+    <div id="trade-hist-body"><div class="no-pos">No closed trades yet.</div></div>
+  </div>
+
+  <div class="section-header" style="margin-bottom:10px;margin-top:20px">
+    <div class="section-title">AI Trading Coach</div>
+    <div class="section-sub">Powered by Claude · Watches your survival metrics</div>
+  </div>
+  <div class="ai-panel">
+    <div class="ai-header"><div class="ai-dot"></div><div class="ai-title">TradeArena AI · Survival Mode</div></div>
+    <div class="ai-msgs" id="ai-msgs">
+      <div class="ai-msg assistant">Welcome to TradeArena. I'm your AI coach — I monitor your survival metrics in real time.<br><br>Two rules stand between you and elimination: keep your portfolio above $50K, and make sure no single trade dominates your profit. Start trading and I'll flag any risks before they become problems.</div>
+    </div>
+    <div class="ai-typing" id="ai-typing">Thinking...</div>
+    <div class="ai-input-row">
+      <input class="ai-input" id="ai-input" placeholder="Ask about survival rules, positions, strategy..." onkeydown="if(event.key==='Enter')sendAI()">
+      <button class="ai-send" onclick="sendAI()">Ask</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ LEADERBOARD ════════════════════ -->
+<div id="page-leaderboard" class="page">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+    <button class="btn-sm active" onclick="setLbComp(0,this)" style="color:var(--accent);border-color:rgba(127,255,110,0.3)">Fortnightly Sprint</button>
+    <button class="btn-sm" onclick="setLbComp(1,this)">Monthly Championship</button>
+    <button class="btn-sm" onclick="setLbComp(2,this)">Quarterly Masters</button>
+    <button class="btn-sm" onclick="setLbComp(3,this)">Biannual Elite</button>
+  </div>
+  <div class="section-header" style="margin-bottom:13px">
+    <div><div class="section-title" id="lb-title">Fortnightly Sprint</div><div class="section-sub" id="lb-sub">Loading...</div></div>
+  </div>
+  <div class="lb-table">
+    <div class="lb-header"><div>Rank</div><div>Trader</div><div>Return</div><div>Status</div><div>Top hold</div><div>Prize</div></div>
+    <div id="lb-body"></div>
+  </div>
+</div>
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+<!-- Trade modal -->
+<div class="modal-overlay" id="trade-modal" onclick="if(event.target===this)closeTradeModal()">
+  <div class="modal">
+    <div class="modal-title">Place Trade</div>
+    <button class="modal-close" onclick="closeTradeModal()">✕</button>
+    <div class="trade-toggle">
+      <button class="trade-toggle-btn buy active" id="btn-buy" onclick="setType('buy')">BUY</button>
+      <button class="trade-toggle-btn sell" id="btn-sell" onclick="setType('sell')">SELL</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ticker symbol</label>
+      <input class="form-input" id="t-ticker" placeholder="e.g. AAPL" oninput="onTicker()" style="text-transform:uppercase">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Shares</label>
+      <input class="form-input" id="t-shares" type="number" min="1" placeholder="0" oninput="updatePreview()">
+    </div>
+    <div class="trade-preview">
+      <div class="preview-row"><span class="preview-label">Price</span><span class="preview-val" id="p-price">—</span></div>
+      <div class="preview-row"><span class="preview-label">Total</span><span class="preview-val" id="p-total">—</span></div>
+      <div class="preview-row"><span class="preview-label">Cash after</span><span class="preview-val" id="p-cash">—</span></div>
+    </div>
+    <div class="elim-risk-warning" id="elim-risk-warn"></div>
+    <button class="btn-trade buy" id="t-submit" onclick="executeTrade()">Buy Shares</button>
+  </div>
+</div>
+
+<!-- Enter comp modal -->
+<div class="modal-overlay" id="enter-modal" onclick="if(event.target===this)closeEnterModal()">
+  <div class="modal">
+    <div class="modal-title" id="enter-title">Enter Competition</div>
+    <button class="modal-close" onclick="closeEnterModal()">✕</button>
+    <div id="enter-body"></div>
+    <button class="btn-primary" style="width:100%;margin-top:10px" onclick="confirmEnter()">Confirm Entry — Free Beta</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-title" id="t-title"></div><div class="toast-body" id="t-body"></div></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// COMPETITION CONFIG
+// ═══════════════════════════════════════════════════
+const COMPS = [
+  {
+    id:'sprint', name:'Fortnightly Sprint', duration:'2 weeks',
+    minFee:60, maxFee:160, pool:8000, players:312, cycle:'Every 2 weeks',
+    desc:'Fast-paced 2-week sprint. Highest risk competition — both elimination rules active from trade one.',
+  },
+  {
+    id:'monthly', name:'Monthly Championship', duration:'1 month',
+    minFee:100, maxFee:300, pool:24000, players:412, cycle:'Monthly rolling',
+    desc:'The flagship competition. Most popular entry point for serious traders.',
+  },
+  {
+    id:'quarterly', name:'Quarterly Masters', duration:'3 months',
+    minFee:200, maxFee:600, pool:58000, players:287, cycle:'Quarterly rolling',
+    desc:'Sustained skill required. Long enough for the consistency rule to really bite.',
+  },
+  {
+    id:'biannual', name:'Biannual Elite', duration:'6 months',
+    minFee:400, maxFee:1200, pool:120000, players:198, cycle:'Bi-annual rolling',
+    desc:'Prestige bracket. The most skill-demanding competition on the platform.',
+  },
+];
+
+const FALLBACK_PRICES = {
+  NVDA:614.42,AAPL:185.20,MSFT:415.80,TSLA:204.70,META:512.30,
+  AMZN:185.60,GOOGL:170.40,AMD:165.20,SPY:527.80,QQQ:453.20,
+  NFLX:645.00,COIN:225.40,PLTR:24.80,SMCI:820.00,ARM:140.60,
+  CRWD:310.20,PANW:284.50,UBER:77.40,DIS:112.30,BA:192.40,
+  HOOD:19.60,SOFI:7.80,RIVN:12.40,SNOW:152.30,NET:98.40,
+};
+
+const TICKER_SYMS = ['NVDA','AAPL','MSFT','TSLA','META','AMZN','GOOGL','AMD','SPY','QQQ','NFLX','COIN','PLTR'];
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const S = {
+  apiKey: localStorage.getItem('ta_finnhub') || '',
+  cash: 100000,
+  startVal: 100000,
+  positions: [],      // {ticker, name, shares, avgPrice, currentPrice}
+  closedTrades: [],   // {date, ticker, shares, buyPrice, sellPrice, pnl, type:'sell'}
+  allTrades: [],      // full trade log for history table
+  livePrice: {...FALLBACK_PRICES},
+  priceHistory: [100000],
+  peakValue: 100000,
+  enteredComps: new Set(['monthly']),
+  enteringComp: null,
+  tradeType: 'buy',
+  eliminated: false,
+  elimReason: '',
+  activeLbComp: 0,
+};
+
+// ═══════════════════════════════════════════════════
+// ELIMINATION ENGINE
+// ═══════════════════════════════════════════════════
+const ELIM = {
+  DRAWDOWN_LIMIT: 0.50,    // 50% of starting value
+  DRAWDOWN_FLOOR: 50000,   // absolute floor
+  DRAWDOWN_WARN: 0.40,     // warn at 40%
+  PC_LIMIT: 0.40,          // 40% of gross profit
+  PC_WARN: 0.30,           // warn at 30%
+};
+
+function calcDrawdown() {
+  const val = portfolioValue();
+  const dd = (S.peakValue - val) / S.peakValue;
+  return { val, dd, pct: dd * 100 };
+}
+
+function calcProfitConsistency() {
+  const wins = S.closedTrades.filter(t => t.pnl > 0);
+  if (wins.length === 0) return { grossProfit: 0, largest: 0, ratio: 0, largestTicker: '—' };
+  const grossProfit = wins.reduce((s, t) => s + t.pnl, 0);
+  const largest = Math.max(...wins.map(t => t.pnl));
+  const largestTrade = wins.find(t => t.pnl === largest);
+  const ratio = grossProfit > 0 ? largest / grossProfit : 0;
+  return { grossProfit, largest, ratio, largestTicker: largestTrade?.ticker || '—' };
+}
+
+function checkElimination() {
+  if (S.eliminated) return;
+
+  const { val, dd } = calcDrawdown();
+  const pc = calcProfitConsistency();
+
+  // Check drawdown
+  if (val <= ELIM.DRAWDOWN_FLOOR || dd >= ELIM.DRAWDOWN_LIMIT) {
+    eliminate(`Drawdown limit breached — portfolio fell to $${val.toLocaleString('en',{maximumFractionDigits:0})} (${(dd*100).toFixed(1)}% below peak)`);
+    return;
+  }
+
+  // Check profit consistency
+  if (pc.grossProfit > 0 && pc.ratio >= ELIM.PC_LIMIT) {
+    eliminate(`Profit consistency breached — ${pc.largestTicker} trade represents ${(pc.ratio*100).toFixed(1)}% of total gross profit (limit: 40%)`);
+    return;
+  }
+}
+
+function eliminate(reason) {
+  S.eliminated = true;
+  S.elimReason = reason;
+
+  // Update nav
+  document.getElementById('status-dot').className = 'status-dot elim';
+  document.getElementById('status-label').textContent = 'eliminated';
+
+  // Show elim banner on portfolio page
+  document.getElementById('elim-banner').classList.add('show');
+  document.getElementById('elim-reason').textContent = 'Reason: ' + reason;
+
+  // Disable trade button
+  const btn = document.getElementById('trade-btn');
+  if (btn) { btn.disabled = true; btn.style.opacity = '.4'; btn.style.cursor = 'not-allowed'; }
+
+  // Home status
+  document.getElementById('home-status').textContent = 'Eliminated';
+  document.getElementById('home-status').className = 'stat-val red';
+  document.getElementById('home-status-sub').textContent = reason.substring(0, 40) + '...';
+
+  showToast('Eliminated', reason, 'error');
+}
+
+function checkWarnings() {
+  if (S.eliminated) return;
+  const { dd } = calcDrawdown();
+  const pc = calcProfitConsistency();
+
+  // Drawdown warning
+  const ddWarn = document.getElementById('dd-warn-banner');
+  if (dd >= ELIM.DRAWDOWN_WARN) ddWarn.classList.add('show');
+  else ddWarn.classList.remove('show');
+
+  // PC warning
+  const pcWarn = document.getElementById('pc-warn-banner');
+  if (pc.grossProfit > 0 && pc.ratio >= ELIM.PC_WARN) {
+    pcWarn.classList.add('show');
+    document.getElementById('pc-warn-text').innerHTML =
+      `<strong>Profit consistency warning:</strong> ${pc.largestTicker} represents ${(pc.ratio*100).toFixed(1)}% of your gross profit. Eliminate threshold is 40%. Build more consistent wins to dilute this ratio.`;
+  } else {
+    pcWarn.classList.remove('show');
+  }
+}
+
+// Pre-trade elimination risk check
+function preTradeCheck(ticker, shares, price, type) {
+  if (type !== 'sell') return null;
+  const pos = S.positions.find(p => p.ticker === ticker);
+  if (!pos) return null;
+
+  const proceeds = shares * price;
+  const cost = shares * pos.avgPrice;
+  const tradePnl = proceeds - cost;
+
+  if (tradePnl <= 0) return null; // losing trade, no PC risk
+
+  const pc = calcProfitConsistency();
+  const newGross = pc.grossProfit + tradePnl;
+  const newRatio = tradePnl / newGross;
+
+  if (newRatio >= ELIM.PC_LIMIT) {
+    return `Selling ${shares} ${ticker} at $${price.toFixed(2)} would realise $${tradePnl.toFixed(0)} profit — ${(newRatio*100).toFixed(1)}% of total gross profit. This WILL trigger elimination (limit: 40%). Consider selling fewer shares.`;
+  }
+  if (newRatio >= ELIM.PC_WARN) {
+    return `Warning: This trade would push ${ticker} to ${(newRatio*100).toFixed(1)}% of your total gross profit. Approaching the 40% elimination limit.`;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════
+// LIVE DATA
+// ═══════════════════════════════════════════════════
+async function fetchQuote(symbol) {
+  try {
+    // Use our Vercel proxy — keeps API key server-side
+    const r = await fetch(`/api/quote?symbol=${symbol}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d.price || null;
+  } catch { return null; }
+}
+
+async function refreshPrices(symbols) {
+  if (!S.apiKey) return;
+  for (const sym of symbols) {
+    const p = await fetchQuote(sym);
+    if (p && p > 0) S.livePrice[sym] = p;
+    await sleep(120);
+  }
+}
+
+async function initLiveData() {
+  setStatus('loading...');
+  await refreshPrices(TICKER_SYMS);
+  renderTicker();
+  setStatus('live', true);
+  setInterval(() => refreshPrices(TICKER_SYMS), 60000);
+  setInterval(() => {
+    if (S.positions.length > 0) {
+      const syms = S.positions.map(p => p.ticker);
+      refreshPrices(syms).then(() => {
+        S.positions.forEach(p => { if(S.livePrice[p.ticker]) p.currentPrice = S.livePrice[p.ticker]; });
+        renderPortfolio();
+      });
+    }
+  }, 30000);
+}
+
+function setStatus(label, live = false) {
+  document.getElementById('status-label').textContent = label;
+  document.getElementById('status-dot').className = 'status-dot ' + (live ? 'live' : 'demo');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function connectApi() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) return;
+  S.apiKey = key;
+  localStorage.setItem('ta_finnhub', key);
+  // Store key so Vercel function can use it via header
+  // In production: set FINNHUB_KEY as Vercel env var instead
+  const banner = document.getElementById('api-banner');
+  banner.style.borderColor = 'rgba(127,255,110,0.2)';
+  banner.querySelector('.api-banner-text').innerHTML = '<strong style="color:var(--accent)">Live data connected</strong> — Fetching real prices now...';
+  initLiveData();
+}
+
+// ═══════════════════════════════════════════════════
+// TICKER
+// ═══════════════════════════════════════════════════
+function renderTicker() {
+  const syms = TICKER_SYMS;
+  const items = [...syms, ...syms].map(sym => {
+    const p = S.livePrice[sym] || FALLBACK_PRICES[sym] || 0;
+    const base = FALLBACK_PRICES[sym] || p;
+    const chg = ((p - base * 0.975) / (base * 0.975) * 100);
+    const up = chg >= 0;
+    return `<div class="ticker-item"><span class="t-sym">${sym}</span><span class="t-price">$${p.toFixed(2)}</span><span class="t-chg ${up?'up':'dn'}">${up?'+':''}${chg.toFixed(2)}%</span></div>`;
+  }).join('');
+  document.getElementById('ticker').innerHTML = items;
+}
+
+// ═══════════════════════════════════════════════════
+// COMPETITIONS
+// ═══════════════════════════════════════════════════
+function compCard(c, short = false) {
+  const entered = S.enteredComps.has(c.id);
+  const pool = c.pool;
+  // Rolling next start date — always "starts now" for beta
+  const nextStart = 'Rolling — enter any time';
+  return `<div class="comp-card ${entered?'entered':''}">
+    <div class="comp-duration-badge">SHARES · ${c.duration.toUpperCase()}</div>
+    <div class="comp-name">${c.name}</div>
+    <div class="comp-rolling-tag"><div class="rolling-dot"></div>${c.cycle} · ${nextStart}</div>
+    ${!short ? `<div class="comp-meta">${c.desc}</div>` : ''}
+    <div class="comp-stats">
+      <div>
+        <div class="comp-stat-label">Prize pool</div>
+        <div class="comp-stat-val prize">$${pool.toLocaleString()}</div>
+      </div>
+      <div>
+        <div class="comp-stat-label">Entry (live)</div>
+        <div class="comp-stat-val">$${c.minFee}–$${c.maxFee}</div>
+      </div>
+      <div>
+        <div class="comp-stat-label">Beta entry</div>
+        <div class="comp-stat-val green">Free</div>
+      </div>
+    </div>
+    <div class="comp-actions">
+      <button class="btn-enter" onclick="enterComp('${c.id}')" ${entered?'disabled':''}>
+        ${entered ? '✓ Entered' : 'Enter Free Beta'}
+      </button>
+      <button class="btn-sm" onclick="showPage('leaderboard');setLbComp(${COMPS.findIndex(x=>x.id===c.id)},null)">Leaderboard</button>
+    </div>
+  </div>`;
+}
+
+function renderComps() {
+  document.getElementById('home-comps').innerHTML = COMPS.map(c => compCard(c, true)).join('');
+  document.getElementById('all-comps').innerHTML = COMPS.map(c => compCard(c, false)).join('');
+}
+
+function enterComp(id) {
+  if (S.enteredComps.has(id)) return;
+  S.enteringComp = id;
+  const c = COMPS.find(x => x.id === id);
+  const pool = c.pool;
+  document.getElementById('enter-title').textContent = c.name;
+  document.getElementById('enter-body').innerHTML = `
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px">
+      <strong style="color:var(--accent)">Rolling competition</strong> — starts immediately on entry. Beta is free. Live entry: $${c.minFee}–$${c.maxFee}.
+      Both elimination rules apply from your first trade.
+    </p>
+    <div class="rules-box" style="margin-bottom:14px">
+      <div class="rules-title">Active elimination rules</div>
+      <div class="rule-row"><div class="rule-icon dd">DD</div><div class="rule-text"><strong>Portfolio below $50,000</strong> = eliminated</div></div>
+      <div class="rule-row"><div class="rule-icon pc">PC</div><div class="rule-text"><strong>Single trade > 40% of gross profit</strong> = eliminated</div></div>
+    </div>
+    <div style="margin-bottom:4px">
+      <div style="font-size:11px;color:var(--dimmed);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Prize breakdown (${c.name})</div>
+      <div class="prize-row"><span class="prize-place">1st place (35%)</span><span class="prize-amt">$${Math.round(pool*.35).toLocaleString()}</span></div>
+      <div class="prize-row"><span class="prize-place">2nd place (18%)</span><span class="prize-amt">$${Math.round(pool*.18).toLocaleString()}</span></div>
+      <div class="prize-row"><span class="prize-place">3rd place (10%)</span><span class="prize-amt">$${Math.round(pool*.10).toLocaleString()}</span></div>
+      <div class="prize-row"><span class="prize-place">4th–5th (8% each)</span><span class="prize-amt">$${Math.round(pool*.08).toLocaleString()} each</span></div>
+      <div class="prize-row"><span class="prize-place">6th–10th (2.4% each)</span><span class="prize-amt">$${Math.round(pool*.024).toLocaleString()} each</span></div>
+      <div class="prize-row"><span class="prize-place">11th–15th (1% each)</span><span class="prize-amt">$${Math.round(pool*.01).toLocaleString()} each</span></div>
+    </div>`;
+  document.getElementById('enter-modal').classList.add('open');
+}
+
+function confirmEnter() {
+  const id = S.enteringComp;
+  S.enteredComps.add(id);
+  const c = COMPS.find(x => x.id === id);
+  closeEnterModal();
+  renderComps();
+  showToast("You're in!", `${c.name} — both elimination rules now active. Trade carefully.`, 'success');
+}
+function closeEnterModal() { document.getElementById('enter-modal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════
+// LEADERBOARD
+// ═══════════════════════════════════════════════════
+const LB_DATA = [
+  [
+    {rank:1,name:'QuantKing',ini:'QK',c:'#7fff6e,#22c55e',ret:'+12.4%',status:'active',top:'NVDA',prize:'$2,800'},
+    {rank:2,name:'AlphaWolf',ini:'AW',c:'#60a5fa,#3b82f6',ret:'+9.7%',status:'active',top:'MSFT',prize:'$1,440'},
+    {rank:3,name:'ByteTrader',ini:'BT',c:'#a78bfa,#8b5cf6',ret:'+8.1%',status:'active',top:'AAPL',prize:'$800'},
+    {rank:4,name:'SigmaStocks',ini:'SS',c:'#fb923c,#f97316',ret:'+6.2%',status:'active',top:'AMD',prize:'$640'},
+    {rank:null,name:'LuckyYOLO',ini:'LY',c:'#ff4d6d,#dc2626',ret:'+41%',status:'eliminated',top:'—',prize:'—',elimReason:'PC: single trade 87% of profit'},
+  ],
+  [
+    {rank:1,name:'DeepValue',ini:'DV',c:'#34d399,#10b981',ret:'+18.2%',status:'active',top:'GOOGL',prize:'$8,400'},
+    {rank:2,name:'NeuralNet',ini:'NN',c:'#f472b6,#ec4899',ret:'+14.8%',status:'active',top:'META',prize:'$4,320'},
+    {rank:3,name:'MarketMaven',ini:'MM',c:'#94a3b8,#64748b',ret:'+11.3%',status:'active',top:'AMZN',prize:'$2,400'},
+    {rank:null,name:'MoonshotMike',ini:'MM',c:'#ff4d6d,#dc2626',ret:'+67%',status:'eliminated',top:'—',prize:'—',elimReason:'PC: TSLA trade 91% of profit'},
+    {rank:null,name:'RecklessBob',ini:'RB',c:'#ff4d6d,#dc2626',ret:'-55%',status:'eliminated',top:'—',prize:'—',elimReason:'DD: portfolio fell to $45,000'},
+  ],
+  [
+    {rank:1,name:'IronHands',ini:'IH',c:'#fbbf24,#f59e0b',ret:'+22.1%',status:'active',top:'SPY',prize:'$20,300'},
+    {rank:2,name:'QuantKing',ini:'QK',c:'#7fff6e,#22c55e',ret:'+19.4%',status:'active',top:'NVDA',prize:'$10,440'},
+    {rank:3,name:'AlphaWolf',ini:'AW',c:'#60a5fa,#3b82f6',ret:'+17.8%',status:'active',top:'MSFT',prize:'$5,800'},
+  ],
+  [
+    {rank:1,name:'EliteTrader',ini:'ET',c:'#a78bfa,#8b5cf6',ret:'+31.2%',status:'active',top:'NVDA',prize:'$42,000'},
+    {rank:2,name:'LongGame',ini:'LG',c:'#34d399,#10b981',ret:'+28.7%',status:'active',top:'AAPL',prize:'$21,600'},
+  ],
+];
+
+let currentLbComp = 0;
+
+function setLbComp(idx, btn) {
+  currentLbComp = idx;
+  if (btn) {
+    document.querySelectorAll('#page-leaderboard .btn-sm').forEach(b => {
+      b.style.color = ''; b.style.borderColor = '';
+    });
+    btn.style.color = 'var(--accent)';
+    btn.style.borderColor = 'rgba(127,255,110,0.3)';
+  }
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const c = COMPS[currentLbComp];
+  const data = LB_DATA[currentLbComp];
+  document.getElementById('lb-title').textContent = c.name;
+  document.getElementById('lb-sub').textContent = `${c.players} players · $${c.pool.toLocaleString()} prize pool · ${c.duration} rolling`;
+
+  const rows = data.map(p => {
+    const [c1,c2] = p.c.split(',');
+    const isElim = p.status === 'eliminated';
+    let badge = `<div class="rank-badge rank-other">${p.rank || '✕'}</div>`;
+    if (p.rank===1) badge=`<div class="rank-badge rank-1">1</div>`;
+    if (p.rank===2) badge=`<div class="rank-badge rank-2">2</div>`;
+    if (p.rank===3) badge=`<div class="rank-badge rank-3">3</div>`;
+    const statusPill = isElim
+      ? `<div><span class="elim-pill">Eliminated</span><div style="font-size:10px;color:var(--dimmed);margin-top:3px;font-family:'DM Mono',monospace">${p.elimReason||''}</div></div>`
+      : `<span class="active-pill">Active</span>`;
+    return `<div class="lb-row ${isElim?'elim-row':''}">
+      <div>${badge}</div>
+      <div class="lb-user">
+        <div class="lb-avatar" style="background:linear-gradient(135deg,${c1},${c2})">${p.ini}</div>
+        <div><div class="lb-name">${p.name}</div><div class="lb-tag">@${p.name.toLowerCase().replace(' ','')}</div></div>
+      </div>
+      <div class="lb-return ${isElim?'neg':'pos'}">${p.ret}</div>
+      <div>${statusPill}</div>
+      <div style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace">${p.top}</div>
+      <div class="lb-prize">${p.prize}</div>
+    </div>`;
+  }).join('');
+
+  // Add user row
+  const myVal = portfolioValue();
+  const myRet = ((myVal - S.startVal) / S.startVal * 100);
+  const myRetStr = S.allTrades.length > 0 ? (myRet>=0?'+':'')+myRet.toFixed(2)+'%' : '—';
+  const myStatus = S.eliminated
+    ? `<span class="elim-pill">Eliminated</span>`
+    : `<span class="active-pill">Active</span>`;
+
+  document.getElementById('lb-body').innerHTML = rows + `
+    <div class="lb-row you">
+      <div><div class="rank-badge rank-other">?</div></div>
+      <div class="lb-user">
+        <div class="lb-avatar" style="background:linear-gradient(135deg,#7fff6e,#22c55e)">YO</div>
+        <div><div class="lb-name">You</div><div class="lb-tag">@you</div></div>
+      </div>
+      <div class="lb-return ${myRet>=0?'pos':'neg'}">${myRetStr}</div>
+      <div>${myStatus}</div>
+      <div style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace">${S.positions[0]?.ticker||'—'}</div>
+      <div class="lb-prize">—</div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// PORTFOLIO
+// ═══════════════════════════════════════════════════
+function portfolioValue() {
+  return S.cash + S.positions.reduce((s,p) => s + p.shares * p.currentPrice, 0);
+}
+
+function renderPortfolio() {
+  const total = portfolioValue();
+  const gain = total - S.startVal;
+  const pct = (gain / S.startVal * 100);
+  if (total > S.peakValue) S.peakValue = total;
+
+  document.getElementById('port-total').textContent = '$' + total.toLocaleString('en',{maximumFractionDigits:0});
+  document.getElementById('port-change').textContent =
+    `${gain>=0?'+':''}$${Math.abs(gain).toLocaleString('en',{maximumFractionDigits:0})} (${gain>=0?'+':''}${pct.toFixed(2)}%) since start`;
+  document.getElementById('port-change').style.color = gain>=0?'var(--accent)':'var(--red)';
+  document.getElementById('nav-val').textContent = '$' + total.toLocaleString('en',{maximumFractionDigits:0});
+  document.getElementById('cash-val').textContent = '$' + S.cash.toLocaleString('en',{maximumFractionDigits:0});
+
+  const invested = S.positions.reduce((s,p) => s + p.shares * p.currentPrice, 0);
+  document.getElementById('invested-val').textContent = '$' + invested.toLocaleString('en',{maximumFractionDigits:0});
+
+  // Best/worst
+  if (S.positions.length > 0) {
+    const withPnl = S.positions.map(p => ({...p, pnlPct:(p.currentPrice-p.avgPrice)/p.avgPrice*100}));
+    const best = withPnl.reduce((a,b) => a.pnlPct>b.pnlPct?a:b);
+    const worst = withPnl.reduce((a,b) => a.pnlPct<b.pnlPct?a:b);
+    document.getElementById('best-pos').textContent = `${best.ticker} ${best.pnlPct>=0?'+':''}${best.pnlPct.toFixed(1)}%`;
+    document.getElementById('worst-pos').textContent = `${worst.ticker} ${worst.pnlPct>=0?'+':''}${worst.pnlPct.toFixed(1)}%`;
+  }
+
+  renderGauges(total);
+  renderPositions();
+  renderTrades();
+  renderProfitConsistency();
+  drawChart();
+  updateHomeStats(total, pct);
+  checkWarnings();
+}
+
+function renderGauges(total) {
+  const { dd } = calcDrawdown();
+  const ddPct = dd * 100;
+  const ddClass = ddPct >= 40 ? 'danger' : ddPct >= 30 ? 'warn' : 'safe';
+  document.getElementById('dd-val').textContent = ddPct.toFixed(2) + '%';
+  document.getElementById('dd-val').className = `gauge-val ${ddClass}`;
+  document.getElementById('dd-fill').style.width = Math.min(ddPct / 50 * 100, 100) + '%';
+  document.getElementById('dd-fill').className = `gauge-fill ${ddClass}`;
+  document.getElementById('dd-sub').textContent = `Portfolio floor: $50,000 · Current: $${total.toLocaleString('en',{maximumFractionDigits:0})}`;
+
+  const pc = calcProfitConsistency();
+  if (pc.grossProfit > 0) {
+    const pcPct = pc.ratio * 100;
+    const pcClass = pcPct >= 30 ? (pcPct >= 40 ? 'danger' : 'warn') : 'safe';
+    document.getElementById('pc-val').textContent = pcPct.toFixed(1) + '%';
+    document.getElementById('pc-val').className = `gauge-val ${pcClass}`;
+    document.getElementById('pc-fill').style.width = Math.min(pcPct / 40 * 100, 100) + '%';
+    document.getElementById('pc-fill').className = `gauge-fill ${pcClass}`;
+    document.getElementById('pc-sub').textContent = `${pc.largestTicker} = $${pc.largest.toFixed(0)} of $${pc.grossProfit.toFixed(0)} total profit`;
+  } else {
+    document.getElementById('pc-val').textContent = '—';
+    document.getElementById('pc-sub').textContent = 'No winning closed trades yet';
+  }
+}
+
+function renderPositions() {
+  if (S.positions.length === 0) {
+    document.getElementById('pos-body').innerHTML = '<div class="no-pos">No open positions. Click "+ Trade" to start.</div>';
+    return;
+  }
+  document.getElementById('pos-body').innerHTML = S.positions.map(p => {
+    const mktVal = p.shares * p.currentPrice;
+    const pnl = mktVal - p.shares * p.avgPrice;
+    const pnlPct = (pnl / (p.shares * p.avgPrice) * 100);
+    return `<div class="pos-row">
+      <div><div class="pos-ticker">${p.ticker}</div><div class="pos-name">${p.name}</div></div>
+      <div class="pos-mono">${p.shares}</div>
+      <div class="pos-mono">$${p.avgPrice.toFixed(2)}</div>
+      <div class="pos-mono">$${p.currentPrice.toFixed(2)}</div>
+      <div class="pos-pnl ${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}$${Math.abs(pnl).toFixed(0)} (${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}%)</div>
+      <div><button class="pos-btn" onclick="initSell('${p.ticker}')">Sell</button></div>
+    </div>`;
+  }).join('');
+}
+
+function renderTrades() {
+  if (S.allTrades.length === 0) {
+    document.getElementById('trade-hist-body').innerHTML = '<div class="no-pos">No trades yet.</div>';
+    return;
+  }
+  document.getElementById('trade-hist-body').innerHTML = [...S.allTrades].reverse().map(t => {
+    const pnlStr = t.pnl !== undefined
+      ? `<span class="trade-pnl ${t.pnl>=0?'pos':'neg'}">${t.pnl>=0?'+':''}$${Math.abs(t.pnl).toFixed(0)}</span>`
+      : `<span class="trade-pnl na">—</span>`;
+    return `<div class="trade-hist-row">
+      <div style="color:var(--muted)">${t.date}</div>
+      <div style="font-family:'DM Mono',monospace;font-size:13px">${t.ticker}</div>
+      <div><span class="trade-type-tag ${t.type}">${t.type.toUpperCase()}</span></div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${t.shares}</div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">$${t.price.toFixed(2)}</div>
+      <div>${pnlStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderProfitConsistency() {
+  const wins = S.closedTrades.filter(t => t.pnl > 0);
+  const losses = S.closedTrades.filter(t => t.pnl <= 0);
+  const openCount = S.positions.length;
+  const pc = calcProfitConsistency();
+
+  if (S.closedTrades.length === 0 && openCount === 0) {
+    document.getElementById('pf-dots').innerHTML = '<span style="font-size:12px;color:var(--dimmed)">Close trades to see your consistency pattern</span>';
+    document.getElementById('pf-ratio').textContent = '—';
+    document.getElementById('pf-warn').style.display = 'none';
+    return;
+  }
+
+  const dots = [
+    ...wins.map(t => `<div class="pf-trade-dot win" title="${t.ticker} +$${t.pnl.toFixed(0)}"></div>`),
+    ...losses.map(t => `<div class="pf-trade-dot loss" title="${t.ticker} -$${Math.abs(t.pnl).toFixed(0)}"></div>`),
+    ...Array(openCount).fill('<div class="pf-trade-dot open" title="Open position"></div>'),
+  ];
+  document.getElementById('pf-dots').innerHTML = dots.join('') || '<span style="font-size:12px;color:var(--dimmed)">No trades yet</span>';
+
+  if (pc.grossProfit > 0) {
+    document.getElementById('pf-ratio').textContent = (pc.ratio*100).toFixed(1) + '%';
+    const warn = document.getElementById('pf-warn');
+    if (pc.ratio >= ELIM.PC_WARN) {
+      warn.style.display = 'block';
+      warn.textContent = pc.ratio >= ELIM.PC_LIMIT
+        ? `ELIMINATED: ${pc.largestTicker} represents ${(pc.ratio*100).toFixed(1)}% of gross profit.`
+        : `Warning: ${pc.largestTicker} is ${(pc.ratio*100).toFixed(1)}% of your gross profit. Build more consistent wins to dilute below 40%.`;
+    } else {
+      warn.style.display = 'none';
+    }
+  }
+}
+
+function drawChart() {
+  const pts = S.priceHistory;
+  const svg = document.getElementById('port-chart');
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 130;
+  if (pts.length < 2) {
+    svg.innerHTML = `<line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="var(--border2)" stroke-width="1" stroke-dasharray="4 4"/>`;
+    return;
+  }
+  const min = Math.min(...pts) * 0.998, max = Math.max(...pts) * 1.002;
+  const xs = pts.map((_,i) => i/(pts.length-1)*W);
+  const ys = pts.map(p => H - (p-min)/(max-min)*(H-20) - 10);
+  const d = xs.map((x,i) => `${i===0?'M':'L'}${x.toFixed(1)},${ys[i].toFixed(1)}`).join(' ');
+  const isGain = pts[pts.length-1] >= pts[0];
+  const col = isGain ? '#7fff6e' : '#ff4d6d';
+  svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="${col}" stop-opacity="0.18"/>
+    <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+  </linearGradient></defs>
+  <path d="${d} L${W},${H} L0,${H} Z" fill="url(#cg)"/>
+  <path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function updateHomeStats(total, pct) {
+  document.getElementById('home-return').textContent = S.allTrades.length > 0 ? (pct>=0?'+':'')+pct.toFixed(2)+'%' : '—';
+  document.getElementById('home-return').className = 'stat-val ' + (pct>=0?'green':'red');
+  if (!S.eliminated) {
+    const { dd } = calcDrawdown();
+    const pc = calcProfitConsistency();
+    const atRisk = dd >= ELIM.DRAWDOWN_WARN || (pc.grossProfit > 0 && pc.ratio >= ELIM.PC_WARN);
+    document.getElementById('home-status').textContent = atRisk ? 'At Risk' : 'Active';
+    document.getElementById('home-status').className = 'stat-val ' + (atRisk ? 'amber' : 'green');
+    document.getElementById('home-status-sub').textContent = atRisk ? 'Check survival gauges' : 'both rules passing';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// TRADING
+// ═══════════════════════════════════════════════════
+let tickerDebounce = null;
+
+function onTicker() {
+  clearTimeout(tickerDebounce);
+  tickerDebounce = setTimeout(async () => {
+    const sym = document.getElementById('t-ticker').value.toUpperCase().trim();
+    if (sym.length >= 1 && S.apiKey) {
+      const p = await fetchQuote(sym);
+      if (p) S.livePrice[sym] = p;
+    }
+    updatePreview();
+  }, 400);
+}
+
+function getPrice(ticker) {
+  return S.livePrice[ticker] || FALLBACK_PRICES[ticker] || null;
+}
+
+function updatePreview() {
+  const ticker = document.getElementById('t-ticker').value.toUpperCase().trim();
+  const shares = parseInt(document.getElementById('t-shares').value) || 0;
+  const price = getPrice(ticker);
+  const isLive = !!S.livePrice[ticker] && S.apiKey;
+
+  document.getElementById('p-price').textContent = price
+    ? `$${price.toFixed(2)}${isLive ? ' ↑live' : ' (demo)'}`
+    : '—';
+  const total = price && shares ? price * shares : 0;
+  document.getElementById('p-total').textContent = total ? '$' + total.toLocaleString('en',{maximumFractionDigits:0}) : '—';
+  const cashAfter = S.tradeType === 'buy' ? S.cash - total : S.cash + total;
+  document.getElementById('p-cash').textContent = '$' + Math.max(0, cashAfter).toLocaleString('en',{maximumFractionDigits:0});
+
+  // Pre-trade PC risk check
+  const warn = document.getElementById('elim-risk-warn');
+  if (S.tradeType === 'sell' && price && shares) {
+    const risk = preTradeCheck(ticker, shares, price, 'sell');
+    if (risk) { warn.textContent = risk; warn.classList.add('show'); }
+    else warn.classList.remove('show');
+  } else {
+    warn.classList.remove('show');
+  }
+}
+
+function setType(t) {
+  S.tradeType = t;
+  document.getElementById('btn-buy').className = `trade-toggle-btn buy ${t==='buy'?'active':''}`;
+  document.getElementById('btn-sell').className = `trade-toggle-btn sell ${t==='sell'?'active':''}`;
+  const btn = document.getElementById('t-submit');
+  btn.className = `btn-trade ${t}`;
+  btn.textContent = t === 'buy' ? 'Buy Shares' : 'Sell Shares';
+  updatePreview();
+}
+
+async function executeTrade() {
+  if (S.eliminated) { showToast('Eliminated', 'You cannot trade — you have been eliminated.', 'error'); return; }
+
+  const ticker = document.getElementById('t-ticker').value.toUpperCase().trim();
+  const shares = parseInt(document.getElementById('t-shares').value);
+  if (!ticker || !shares || shares < 1) { showToast('Missing info', 'Enter a ticker and share count.', 'error'); return; }
+
+  let price = getPrice(ticker);
+  if (!price && S.apiKey) { price = await fetchQuote(ticker); if (price) S.livePrice[ticker] = price; }
+  if (!price) { showToast('Unknown ticker', `No price data for ${ticker}.`, 'error'); return; }
+
+  const total = price * shares;
+  const now = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+
+  if (S.tradeType === 'buy') {
+    if (total > S.cash) { showToast('Insufficient cash', `Need $${total.toLocaleString()} but only $${S.cash.toLocaleString()} available.`, 'error'); return; }
+    S.cash -= total;
+    const existing = S.positions.find(p => p.ticker === ticker);
+    if (existing) {
+      const newCost = existing.shares * existing.avgPrice + total;
+      existing.shares += shares;
+      existing.avgPrice = newCost / existing.shares;
+      existing.currentPrice = price;
+    } else {
+      S.positions.push({ticker, name: ticker, shares, avgPrice: price, currentPrice: price});
+    }
+    S.allTrades.push({date:now, ticker, shares, price, type:'buy'});
+    showToast('Bought', `${shares}× ${ticker} @ $${price.toFixed(2)}`, 'success');
+
+  } else {
+    const pos = S.positions.find(p => p.ticker === ticker);
+    if (!pos || pos.shares < shares) { showToast('Insufficient shares', `You have ${pos?.shares||0} shares of ${ticker}.`, 'error'); return; }
+    const proceeds = shares * price;
+    const costBasis = shares * pos.avgPrice;
+    const pnl = proceeds - costBasis;
+    S.cash += proceeds;
+    pos.shares -= shares;
+    if (pos.shares === 0) S.positions = S.positions.filter(p => p.ticker !== ticker);
+    S.closedTrades.push({date:now, ticker, shares, buyPrice: pos.avgPrice, sellPrice: price, pnl});
+    S.allTrades.push({date:now, ticker, shares, price, type:'sell', pnl});
+    showToast('Sold', `${shares}× ${ticker} @ $${price.toFixed(2)} · P&L: ${pnl>=0?'+':''}$${pnl.toFixed(0)}`, pnl>=0?'success':'warning');
+  }
+
+  S.priceHistory.push(portfolioValue());
+  if (portfolioValue() > S.peakValue) S.peakValue = portfolioValue();
+  closeTradeModal();
+  renderPortfolio();
+  checkElimination();
+  renderLeaderboard();
+}
+
+function initSell(ticker) {
+  document.getElementById('t-ticker').value = ticker;
+  setType('sell');
+  updatePreview();
+  openTradeModal();
+}
+
+function openTradeModal() {
+  if (S.eliminated) { showToast('Eliminated', 'Trading locked — you have been eliminated from this cycle.', 'error'); return; }
+  document.getElementById('trade-modal').classList.add('open');
+}
+function closeTradeModal() {
+  document.getElementById('trade-modal').classList.remove('open');
+  document.getElementById('t-ticker').value = '';
+  document.getElementById('t-shares').value = '';
+  document.getElementById('elim-risk-warn').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════
+// AI COACH
+// ═══════════════════════════════════════════════════
+const AI_FALLBACK = [
+  "Watch your profit consistency gauge closely. Even if you're up big, a single dominant trade can trigger elimination. Build your gross profit with multiple smaller wins to dilute any one trade's share below 40%.",
+  "The 50% drawdown rule means your absolute floor is $50,000. If you're close, don't add new positions — preserve capital first. You can always re-enter next cycle but you can't un-breach the limit.",
+  "Look at the leaderboard — MoonshotMike made +67% but got eliminated because one TSLA trade was 91% of his profit. LuckyYOLO made +41% and got eliminated the same way. High return means nothing if you breach the consistency rule.",
+  "Position sizing is your main lever for both elimination rules. Smaller positions = smaller individual trade profits = lower PC ratio. They also protect your drawdown. Discipline on size is how you survive long enough to win.",
+];
+
+async function sendAI() {
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  const msgs = document.getElementById('ai-msgs');
+  msgs.innerHTML += `<div class="ai-msg user">${msg}</div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+  document.getElementById('ai-typing').classList.add('show');
+
+  const total = portfolioValue();
+  const pct = ((total - S.startVal) / S.startVal * 100).toFixed(2);
+  const pc = calcProfitConsistency();
+  const { dd } = calcDrawdown();
+  const posStr = S.positions.length > 0
+    ? S.positions.map(p=>`${p.ticker}:${p.shares}sh@$${p.currentPrice.toFixed(2)}`).join(', ')
+    : 'none';
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:800,
+        system:`You are an AI trading coach inside TradeArena, a prop-firm style investing competition with two elimination rules: (1) portfolio must stay above $50,000 (50% drawdown limit), (2) no single closed trade can represent more than 40% of total gross profit (profit consistency rule). User stats: portfolio $${total.toLocaleString()} (${pct}% return), drawdown ${(dd*100).toFixed(1)}%, largest trade ${(pc.ratio*100).toFixed(1)}% of gross profit ($${pc.grossProfit.toFixed(0)} total), positions: ${posStr}, eliminated: ${S.eliminated}. Be concise (2-3 sentences), specific to their survival metrics, and actionable.`,
+        messages:[{role:'user',content:msg}]
+      })
+    });
+    const data = await r.json();
+    const reply = data.content?.[0]?.text || AI_FALLBACK[Math.floor(Math.random()*AI_FALLBACK.length)];
+    document.getElementById('ai-typing').classList.remove('show');
+    msgs.innerHTML += `<div class="ai-msg assistant">${reply}</div>`;
+  } catch {
+    document.getElementById('ai-typing').classList.remove('show');
+    msgs.innerHTML += `<div class="ai-msg assistant">${AI_FALLBACK[Math.floor(Math.random()*AI_FALLBACK.length)]}</div>`;
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const map = {home:0,compete:1,portfolio:2,leaderboard:3};
+  document.querySelectorAll('.nav-tab')[map[id]]?.classList.add('active');
+  if (id==='portfolio') renderPortfolio();
+  if (id==='leaderboard') renderLeaderboard();
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+function showToast(title, body, type='success') {
+  const t = document.getElementById('toast');
+  t.className = `toast ${type}`;
+  document.getElementById('t-title').textContent = title;
+  document.getElementById('t-body').textContent = body;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+renderTicker();
+renderComps();
+renderLeaderboard();
+
+// Restore API key if saved
+if (S.apiKey) {
+  document.getElementById('api-key-input').value = S.apiKey;
+  const b = document.getElementById('api-banner');
+  b.style.borderColor = 'rgba(127,255,110,0.2)';
+  b.querySelector('.api-banner-text').innerHTML = '<strong style="color:var(--accent)">Live data connected</strong> — Fetching real prices now...';
+  initLiveData();
+} else {
+  setStatus('demo mode');
+}
+
+// Animate prize pool
+let pool = 210000;
+setInterval(() => {
+  pool += Math.floor(Math.random()*120);
+  document.getElementById('home-pool').textContent = '$' + pool.toLocaleString();
+}, 9000);
+</script>
+</body>
+</html>
